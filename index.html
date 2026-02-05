@@ -44,10 +44,22 @@
         <main class="panel panel-center">
             <div class="tree-header">
                 <div class="tree-title">
-                    <h1 id="currentDecisionTitle">Start a New Decision</h1>
-                    <div class="health-badge" id="healthBadge">
-                        <span class="health-score">--</span>
-                        <span class="health-label">Health</span>
+                    <h1 id="currentDecisionTitle">Start a New Decision <span id="conflictIndicator" style="display: none; cursor: help;" title="Strategic conflict detected with another decision.">⚠️</span></h1>
+                    <div class="decision-meta" id="decisionMeta">
+                        <span class="meta-created" id="metaCreated"></span>
+                        <span class="meta-reviewed" id="metaReviewed"></span>
+                    </div>
+                    <div class="health-container">
+                        <div class="health-meta-group">
+                            <div class="lifecycle-badge" id="lifecycleBadge" title="Decision Lifecycle State">
+                                <span class="lifecycle-state">Fresh</span>
+                            </div>
+                            <div id="healthSummaryText" class="health-summary-text"></div>
+                        </div>
+                        <div class="health-badge" id="healthBadge">
+                            <span class="health-score">--</span>
+                            <span class="health-label">Health</span>
+                        </div>
                     </div>
                 </div>
                 <div class="tree-actions">
@@ -130,6 +142,44 @@
                     </div>
                 </div>
             </div>
+            
+            <!-- Decision Actions -->
+            <div class="decision-actions" id="decisionActions" style="display: none;">
+                <button class="action-btn" id="markReviewedBtn" title="Mark decision as reviewed">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Mark Reviewed
+                </button>
+                <button class="action-btn" id="updateConfidenceBtn" title="Update confidence level">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20V10M6 20V14M18 20V4"></path>
+                    </svg>
+                    Update Confidence
+                </button>
+                <button class="action-btn action-btn-secondary" id="viewInsightsBtn" title="View Decision Insights">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    View Insights
+                </button>
+            </div>
+            
+            <!-- Timeline Section (collapsible) -->
+            <div class="timeline-section" id="timelineSection" style="display: none;">
+                <div class="timeline-header" id="timelineToggle">
+                    <span>📅 Decision Timeline</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                <div class="timeline-events" id="timelineEvents">
+                    <!-- Timeline events rendered here -->
+                </div>
+            </div>
+            
             <div class="chat-container" id="chatContainer">
                 <div class="chat-messages" id="chatMessages">
                     <!-- Chat messages will be rendered here -->

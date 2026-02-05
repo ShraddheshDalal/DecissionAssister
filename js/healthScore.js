@@ -30,21 +30,55 @@ class HealthScoreEngine {
         const penalties = [];
         const alerts = [];
         
-        // 1. Assumption validity check
+        // 1. Assumption validity check (using assumptionStatus)
         const assumptions = decision.tree?.getNodesByType('assumption') || [];
-        const invalidAssumptions = assumptions.filter(a => !a.valid);
-        if (invalidAssumptions.length > 0) {
+        
+        // Count by status
+        const brokenAssumptions = assumptions.filter(a => a.assumptionStatus === 'broken');
+        const unsureAssumptions = assumptions.filter(a => a.assumptionStatus === 'unsure');
+        const invalidAssumptions = assumptions.filter(a => !a.valid); // Legacy support
+        
+        // Broken assumptions: -25 each (severe penalty)
+        if (brokenAssumptions.length > 0) {
+            const penalty = brokenAssumptions.length * 25;
+            score -= penalty;
+            penalties.push({
+                type: 'assumption_broken',
+                amount: penalty,
+                reason: `${brokenAssumptions.length} assumption(s) marked as BROKEN`
+            });
+            alerts.push({
+                type: 'danger',
+                message: `⚠️ DRIFT ALERT: ${brokenAssumptions.length} assumption(s) broken!`,
+                nodes: brokenAssumptions.map(a => a.id),
+                isDriftAlert: true
+            });
+        }
+        
+        // Unsure assumptions: -10 each (moderate penalty)
+        if (unsureAssumptions.length > 0) {
+            const penalty = unsureAssumptions.length * 10;
+            score -= penalty;
+            penalties.push({
+                type: 'assumption_unsure',
+                amount: penalty,
+                reason: `${unsureAssumptions.length} assumption(s) marked as UNSURE`
+            });
+            alerts.push({
+                type: 'warning',
+                message: `${unsureAssumptions.length} assumption(s) need verification`,
+                nodes: unsureAssumptions.map(a => a.id)
+            });
+        }
+        
+        // Legacy invalid check
+        if (invalidAssumptions.length > 0 && invalidAssumptions.length !== brokenAssumptions.length) {
             const penalty = invalidAssumptions.length * this.penalties.invalidAssumption;
             score -= penalty;
             penalties.push({
                 type: 'assumption',
                 amount: penalty,
                 reason: `${invalidAssumptions.length} assumption(s) marked as invalid`
-            });
-            alerts.push({
-                type: 'warning',
-                message: `${invalidAssumptions.length} assumptions need review`,
-                nodes: invalidAssumptions.map(a => a.id)
             });
         }
         

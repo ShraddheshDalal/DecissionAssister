@@ -1,6 +1,6 @@
 /**
- * Decision Tree Engine - Branching Layout
- * Shows separate branches for each vendor
+ * Decision Tree Engine - With Assumption Validation
+ * Supports status toggle for assumptions: valid/unsure/broken
  */
 
 class DecisionNode {
@@ -12,9 +12,16 @@ class DecisionNode {
         this.confidence = confidence;
         this.children = [];
         this.parent = null;
-        this.metadata = { createdAt: new Date().toISOString(), questionId: null };
+        this.metadata = { 
+            createdAt: new Date().toISOString(), 
+            questionId: null,
+            lastUpdated: new Date().toISOString()
+        };
         this.valid = true;
         this.mitigated = false;
+        
+        // Assumption validation status: 'valid', 'unsure', 'broken'
+        this.assumptionStatus = 'valid';
     }
 
     addChild(node) {
@@ -22,12 +29,30 @@ class DecisionNode {
         this.children.push(node);
         return node;
     }
+    
+    // Toggle assumption status
+    toggleAssumptionStatus() {
+        if (this.type !== 'assumption') return;
+        
+        const states = ['valid', 'unsure', 'broken'];
+        const currentIndex = states.indexOf(this.assumptionStatus);
+        this.assumptionStatus = states[(currentIndex + 1) % states.length];
+        this.metadata.lastUpdated = new Date().toISOString();
+        
+        // Dispatch event for health recalculation
+        document.dispatchEvent(new CustomEvent('assumptionStatusChanged', { 
+            detail: { node: this, status: this.assumptionStatus } 
+        }));
+        
+        return this.assumptionStatus;
+    }
 
     toJSON() {
         return {
             id: this.id, type: this.type, label: this.label, value: this.value,
             confidence: this.confidence, children: this.children.map(c => c.toJSON()),
-            metadata: this.metadata, valid: this.valid, mitigated: this.mitigated
+            metadata: this.metadata, valid: this.valid, mitigated: this.mitigated,
+            assumptionStatus: this.assumptionStatus
         };
     }
 
@@ -37,6 +62,7 @@ class DecisionNode {
         node.valid = data.valid !== undefined ? data.valid : true;
         node.mitigated = data.mitigated || false;
         node.parent = parent;
+        node.assumptionStatus = data.assumptionStatus || 'valid';
         node.children = (data.children || []).map(c => DecisionNode.fromJSON(c, node));
         return node;
     }
@@ -79,30 +105,35 @@ class DecisionTree {
         
         const boxW = 180;
         const boxH = 45;
-        const vGap = 35;
+        const vGap = 42; // Increased from 35 (+20%) for better readability
         const hGap = 30;
         
+        // Base colors
         const colors = {
             goal: '#6366f1', option: '#3b82f6', priority: '#8b5cf6',
             assumption: '#f59e0b', confidence: '#10b981', risk: '#ef4444'
         };
         
+        // Assumption status colors
+        const assumptionColors = {
+            valid: '#10b981',    // Green
+            unsure: '#f59e0b',   // Amber
+            broken: '#ef4444'   // Red
+        };
+        
         // Calculate positions for all nodes
         const positions = new Map();
         
-        // Layout algorithm
         const layoutNode = (node, x, y, depth) => {
             positions.set(node.id, { x, y, node });
             
             if (node.children.length === 0) return;
             
-            // Check if this is a branching point (options node with vendor children)
             const isVendorBranch = node.type === 'option' && 
                 node.children.length > 1 && 
                 node.children[0].type === 'option';
             
             if (isVendorBranch) {
-                // Spread children horizontally
                 const totalWidth = node.children.length * (boxW + hGap) - hGap;
                 let startX = x - totalWidth / 2 + boxW / 2;
                 
@@ -111,12 +142,9 @@ class DecisionTree {
                     layoutNode(child, childX, y + boxH + vGap, depth + 1);
                 });
             } else {
-                // Stack children vertically under parent
                 let childY = y + boxH + vGap;
                 node.children.forEach(child => {
                     layoutNode(child, x, childY, depth + 1);
-                    
-                    // Calculate height of this subtree
                     const subtreeHeight = getSubtreeHeight(child, boxH, vGap);
                     childY += subtreeHeight;
                 });
@@ -126,12 +154,10 @@ class DecisionTree {
         const getSubtreeHeight = (node, boxH, vGap) => {
             if (node.children.length === 0) return boxH + vGap;
             
-            // Check if children branch horizontally
             const isHorizontal = node.children.length > 1 && 
                 node.children[0].type === 'option' && node.type === 'option';
             
             if (isHorizontal) {
-                // Find max height among branches
                 let maxHeight = 0;
                 node.children.forEach(child => {
                     const h = getSubtreeHeight(child, boxH, vGap);
@@ -139,7 +165,6 @@ class DecisionTree {
                 });
                 return boxH + vGap + maxHeight;
             } else {
-                // Sum heights for vertical stacking
                 let totalHeight = boxH + vGap;
                 node.children.forEach(child => {
                     totalHeight += getSubtreeHeight(child, boxH, vGap);
@@ -148,7 +173,6 @@ class DecisionTree {
             }
         };
         
-        // Start layout from root
         const canvasWidth = 800;
         layoutNode(this.root, canvasWidth / 2, 40, 0);
         
@@ -164,19 +188,19 @@ class DecisionTree {
         
         // Draw nodes
         positions.forEach(({ x, y, node }) => {
-            this._renderBox(svgGroup, node, x - boxW/2, y, boxW, boxH, colors);
+            const color = node.type === 'assumption' 
+                ? assumptionColors[node.assumptionStatus] 
+                : colors[node.type];
+            this._renderBox(svgGroup, node, x - boxW/2, y, boxW, boxH, color);
         });
     }
 
     _renderEdge(group, x1, y1, x2, y2) {
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         
-        // Straight vertical or angled line
         if (Math.abs(x1 - x2) < 5) {
-            // Vertical line
             path.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
         } else {
-            // Angled line with curve
             const midY = y1 + (y2 - y1) / 2;
             path.setAttribute('d', `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`);
         }
@@ -189,16 +213,17 @@ class DecisionTree {
         
         // Arrow
         const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-        const ax = x2;
-        const ay = y2;
-        arrow.setAttribute('points', `${ax},${ay} ${ax-5},${ay-7} ${ax+5},${ay-7}`);
+        arrow.setAttribute('points', `${x2},${y2} ${x2-5},${y2-7} ${x2+5},${y2-7}`);
         arrow.setAttribute('fill', '#6366f1');
         arrow.setAttribute('fill-opacity', '0.6');
         group.appendChild(arrow);
     }
 
-    _renderBox(group, node, x, y, w, h, colors) {
+    _renderBox(group, node, x, y, w, h, color) {
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'tree-node');
+        g.setAttribute('data-node-id', node.id);
+        g.style.cursor = node.type === 'assumption' ? 'pointer' : 'default';
         
         // Box
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -207,18 +232,36 @@ class DecisionTree {
         rect.setAttribute('width', w);
         rect.setAttribute('height', h);
         rect.setAttribute('rx', '8');
-        rect.setAttribute('fill', colors[node.type] || '#6366f1');
+        rect.setAttribute('fill', color);
         g.appendChild(rect);
         
-        // Type label (small)
+        // Type label with status for assumptions
         const typeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         typeText.setAttribute('x', x + 8);
         typeText.setAttribute('y', y + 14);
-        typeText.setAttribute('fill', 'rgba(255,255,255,0.7)');
+        typeText.setAttribute('fill', 'rgba(255,255,255,0.8)');
         typeText.setAttribute('font-size', '9');
         typeText.setAttribute('font-weight', '600');
-        typeText.textContent = node.type.toUpperCase();
+        
+        if (node.type === 'assumption') {
+            const statusIcon = { valid: '✓', unsure: '?', broken: '✗' }[node.assumptionStatus];
+            typeText.textContent = `${node.type.toUpperCase()} ${statusIcon}`;
+        } else {
+            typeText.textContent = node.type.toUpperCase();
+        }
         g.appendChild(typeText);
+        
+        // Click hint for assumptions
+        if (node.type === 'assumption') {
+            const hint = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            hint.setAttribute('x', x + w - 8);
+            hint.setAttribute('y', y + 14);
+            hint.setAttribute('text-anchor', 'end');
+            hint.setAttribute('fill', 'rgba(255,255,255,0.5)');
+            hint.setAttribute('font-size', '8');
+            hint.textContent = 'click to toggle';
+            g.appendChild(hint);
+        }
         
         // Main label
         const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -230,6 +273,14 @@ class DecisionTree {
         const maxChars = Math.floor(w / 7);
         label.textContent = node.label.length > maxChars ? node.label.substring(0, maxChars - 2) + '..' : node.label;
         g.appendChild(label);
+        
+        // Click handler for assumptions
+        if (node.type === 'assumption') {
+            g.addEventListener('click', () => {
+                node.toggleAssumptionStatus();
+                this.render(this.svgGroup);
+            });
+        }
         
         group.appendChild(g);
     }
@@ -252,7 +303,6 @@ class DecisionTree {
     }
 
     centerView(containerWidth, containerHeight) {
-        // Simple centering
         this.zoom = 0.9;
         this.panX = 0;
         this.panY = 10;
