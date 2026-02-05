@@ -1,0 +1,295 @@
+# Decision Intelligence System — Implementation Plan
+
+A visual decision copilot that helps non-technical teams make vendor decisions with clarity, structured reasoning, and ongoing awareness.
+
+---
+
+## Overview
+
+This system transforms decision-making from invisible mental processes into **visible, structured, reviewable artifacts**. The core innovation is a **real-time decision tree** that grows as users answer AI-guided questions.
+
+```mermaid
+graph LR
+    A[AI Copilot Questions] --> B[User Answers]
+    B --> C[Decision Tree Grows]
+    C --> D[Health Scoring]
+    D --> E[Drift Detection]
+    E --> F[Actionable Insights]
+```
+
+---
+
+## UI Architecture
+
+### Three-Panel Layout
+
+| Panel | Purpose | Width |
+|-------|---------|-------|
+| **Left** | Decision List & Segments | 250px |
+| **Center** | Live Decision Tree Visualization | Flexible |
+| **Right** | AI Copilot Chat Interface | 350px |
+
+### Visual Design Principles
+- Dark mode with high contrast nodes
+- Glassmorphism panels with subtle depth
+- Smooth animations for tree growth
+- Color-coded health indicators (green → yellow → red)
+
+---
+
+## Proposed Changes
+
+### [NEW] Project Structure
+
+```
+f:\alpha\
+├── index.html          # Main entry point
+├── css/
+│   ├── main.css        # Core styling & design system
+│   ├── tree.css        # Decision tree visualization styles
+│   └── chat.css        # AI copilot panel styles
+├── js/
+│   ├── app.js          # Main application controller
+│   ├── decisionTree.js # Tree data structure & rendering
+│   ├── aiCopilot.js    # Question flow & AI logic
+│   ├── healthScore.js  # Scoring & drift tracking
+│   └── insights.js     # Layer 3 awareness engine
+└── assets/
+    └── icons/          # UI icons
+```
+
+---
+
+### Core Components
+
+#### [NEW] [index.html](file:///f:/alpha/index.html)
+- Three-panel responsive layout
+- SVG canvas for decision tree
+- Chat interface with message bubbles
+- Decision cards in left sidebar
+
+#### [NEW] [main.css](file:///f:/alpha/css/main.css)
+- CSS custom properties for theming
+- Grid-based layout system
+- Dark mode color palette
+- Micro-animation utilities
+
+#### [NEW] [decisionTree.js](file:///f:/alpha/js/decisionTree.js)
+Core decision tree engine:
+- `DecisionNode` class with properties: type, label, confidence, risk, children
+- `DecisionTree` class for tree management
+- SVG rendering with D3-style positioning
+- Animated node expansion
+- Color-coded node states
+
+#### [NEW] [aiCopilot.js](file:///f:/alpha/js/aiCopilot.js)
+AI-guided question flow:
+- Question sequences for vendor decisions
+- Context-aware follow-up questions
+- Answer parsing and tree node creation
+- Conversational message formatting
+
+#### [NEW] [healthScore.js](file:///f:/alpha/js/healthScore.js)
+Three-layer intelligence model:
+- Layer 1: Decision capture (goal, priorities, assumptions, confidence, risks)
+- Layer 2: Health scoring (0-100), drift tracking, decay logic
+- Layer 3: Conflict detection, drift alerts, reflective prompts
+
+---
+
+## Data Model
+
+### Decision Object
+```javascript
+{
+  id: "uuid",
+  title: "Vendor Selection Q1 2024",
+  createdAt: "2024-01-15T10:30:00Z",
+  goal: "Select cloud infrastructure vendor",
+  tree: DecisionTree,
+  health: {
+    score: 85,
+    lastReview: "2024-01-20T14:00:00Z",
+    decay: 2.5,
+    alerts: []
+  },
+  assumptions: [
+    { text: "Budget approved for $50k", valid: true, confidence: 90 }
+  ],
+  risks: [
+    { text: "Vendor may increase prices", severity: "medium", mitigated: false }
+  ]
+}
+```
+
+### Decision Node
+```javascript
+{
+  id: "node-uuid",
+  type: "option" | "priority" | "assumption" | "confidence" | "risk",
+  label: "AWS preferred for scalability",
+  value: any,
+  confidence: 85,
+  children: [],
+  metadata: {
+    answeredAt: "2024-01-15T10:32:00Z",
+    questionId: "q-003"
+  }
+}
+```
+
+---
+
+## AI Question Flow
+
+### Vendor Decision Template
+
+| Step | Question | Creates Node Type |
+|------|----------|-------------------|
+| 1 | "What decision are you making today?" | Root/Goal |
+| 2 | "How many vendors are you considering?" | Options branch |
+| 3 | "What matters most: cost, quality, speed, or reliability?" | Priority |
+| 4 | "What must be true for this to succeed?" | Assumption |
+| 5 | "How confident are you? (1-10)" | Confidence |
+| 6 | "What could go wrong?" | Risk |
+
+### Conversational Tone Examples
+- ❌ "Enter vendor count" 
+- ✅ "How many vendors are in the running right now?"
+- ❌ "Select priority"
+- ✅ "If you had to pick just one thing — cost, quality, speed, or reliability — which would it be?"
+
+---
+
+## Health Scoring Logic
+
+### Base Score Calculation
+```
+Health = 100 - (AssumptionPenalty + ConfidencePenalty + TimePenalty + ConflictPenalty)
+```
+
+### Penalty Rules (Transparent & Rule-Based)
+
+| Factor | Condition | Penalty |
+|--------|-----------|---------|
+| **Assumption** | Each invalid assumption | -15 |
+| **Confidence** | Confidence < 50% | -20 |
+| **Time Decay** | Days since review × 0.5 | -0.5/day |
+| **No Review** | > 30 days | -25 |
+| **Conflict** | Conflicts with another decision | -10 |
+
+### Color Coding
+- 🟢 **80-100**: Healthy
+- 🟡 **50-79**: Needs attention
+- 🔴 **0-49**: At risk
+
+---
+
+## Feature List
+
+### Core Features
+1. **Real-time Decision Tree** — Visual reasoning map that grows with each answer
+2. **AI Copilot** — Conversational guide asking targeted questions
+3. **Health Dashboard** — At-a-glance view of all decisions
+4. **Drift Alerts** — Notifications when assumptions break
+5. **Decision History** — Full audit trail of reasoning
+
+### Decision Capture (Layer 1)
+- Goal definition
+- Priority ranking
+- Assumption logging
+- Confidence scoring
+- Pre-mortem risks
+- Timestamps
+
+### Health Tracking (Layer 2)
+- Dynamic health scores
+- Assumption validity checks
+- Confidence decay over time
+- Review reminders
+- Silent failure detection
+
+### Awareness Engine (Layer 3)
+- Cross-decision conflict detection
+- Reflective AI prompts
+- Human-readable insights
+- Trend analysis
+
+---
+
+## Example Use Case
+
+### Scenario: Selecting a Cloud Vendor
+
+**Step 1: User starts new decision**
+> AI: "What decision are you working through today?"
+> User: "Choosing between AWS, Azure, and GCP for our infrastructure"
+
+*Tree shows: Root node "Cloud Vendor Selection" with 3 option branches*
+
+**Step 2: Priority identification**
+> AI: "If you had to optimize for just one thing — cost, performance, or ecosystem — which would it be?"
+> User: "Performance is critical for our real-time features"
+
+*Tree adds: Priority node under "Considerations" branch*
+
+**Step 3: Assumptions surfaced**
+> AI: "What needs to be true for this choice to work out?"
+> User: "We need sub-100ms latency globally"
+
+*Tree adds: Assumption node with validation status*
+
+**Step 4: Confidence check**
+> AI: "On a scale of 1-10, how confident are you in this direction?"
+> User: "7 — still need to validate pricing"
+
+*Tree adds: Confidence node (yellow indicator)*
+
+**Step 5: Pre-mortem risks**
+> AI: "What could make this decision fail?"
+> User: "Vendor lock-in if we use proprietary services"
+
+*Tree adds: Risk node (red border) with mitigation prompt*
+
+**Result**: Complete decision tree capturing the full reasoning chain, visible to anyone reviewing later.
+
+---
+
+## Verification Plan
+
+### Browser Testing
+1. Open `f:\alpha\index.html` in browser
+2. Verify three-panel layout renders correctly
+3. Test AI copilot question flow
+4. Confirm tree nodes appear after each answer
+5. Check health score updates dynamically
+6. Validate color coding for health states
+
+### Interaction Tests
+- Click through full decision flow (5-6 questions)
+- Add multiple decisions and verify list updates
+- Test decision review and editing
+- Check drift alert triggers
+
+### Manual Verification by User
+- Review visual aesthetics match modern design standards
+- Confirm conversational AI tone feels natural
+- Validate decision tree is intuitive to navigate
+- Check insight generation provides value
+
+---
+
+## Philosophy Alignment
+
+| Principle | Implementation |
+|-----------|----------------|
+| **Awareness over automation** | System highlights, never auto-decides |
+| **Visible reasoning** | Every answer creates visible tree node |
+| **Minimal burden** | 5-6 targeted questions, not forms |
+| **Living decisions** | Health scores decay, prompting review |
+| **Transparent scoring** | All penalties shown with clear rules |
+
+---
+
+> [!IMPORTANT]
+> This system is a **decision copilot**, not a task manager. Its purpose is to make invisible decision reasoning visible, structured, and reviewable — helping teams catch silent failures before they happen.
