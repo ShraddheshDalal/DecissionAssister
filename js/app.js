@@ -15,6 +15,9 @@ class DecisionApp {
         this.activeDecision = null;
         this.activeSegment = 'all';
         this.currentPage = 'dashboard'; // Track current page
+        this.contextMode = 'global'; // 'focused' | 'global'
+        this.focusedDecision = null; // Decision being analyzed in focused mode
+        this.sidebarCollapsed = localStorage.getItem('sidebarCollapsed') !== 'false'; // Default: collapsed
         
         // DOM Elements
         this.elements = {
@@ -58,8 +61,12 @@ class DecisionApp {
         // Check for conflicts on load
         this.checkConflicts();
         
+        
         // Render current page (dashboard by default)
         this.renderCurrentPage();
+        
+        // Initialize sidebar state
+        this.updateSidebarState();
     }
 
     bindEvents() {
@@ -164,6 +171,22 @@ class DecisionApp {
                 this.navigateToPage(page);
             });
         });
+        
+        // Context Toggle
+        document.querySelectorAll('.context-toggle .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+                this.toggleContextMode(mode);
+            });
+        });
+        
+        // Hamburger Toggle
+        const hamburgerBtn = document.getElementById('hamburgerToggle');
+        if (hamburgerBtn) {
+            hamburgerBtn.addEventListener('click', () => {
+                this.toggleSidebar();
+            });
+        }
     }
 
     setupPanZoom() {
@@ -243,6 +266,11 @@ class DecisionApp {
     setActiveDecision(decision) {
         this.activeDecision = decision;
         
+        // Set focused decision and switch to focused mode
+        this.focusedDecision = decision;
+        this.contextMode = 'focused';
+        this.updateContextToggle();
+        
         // Update UI
         this.elements.currentDecisionTitle.textContent = decision.title;
         this.elements.emptyState.classList.add('hidden');
@@ -272,6 +300,13 @@ class DecisionApp {
         document.querySelectorAll('.decision-card').forEach(card => {
             card.classList.toggle('active', card.dataset.id === decision.id);
         });
+        
+        // Re-render Dashboard or Insights if currently viewing them
+        if (this.currentPage === 'dashboard') {
+            this.renderDashboard();
+        } else if (this.currentPage === 'insights') {
+            this.renderInsightsPage();
+        }
     }
 
     // ==========================================
@@ -1236,6 +1271,59 @@ class DecisionApp {
         this.renderCurrentPage();
     }
     
+    toggleContextMode(mode) {
+        // If trying to switch to focused mode without a decision selected
+        if (mode === 'focused' && !this.focusedDecision) {
+            alert('Please select a decision first');
+            return;
+        }
+        
+        this.contextMode = mode;
+        this.updateContextToggle();
+        
+        // Re-render current page with new context
+        this.renderCurrentPage();
+        
+        // Save preference
+        localStorage.setItem('contextMode', mode);
+    }
+    
+    updateContextToggle() {
+        // Update all toggle buttons across pages
+        document.querySelectorAll('.context-toggle .toggle-btn').forEach(btn => {
+            const isActive = btn.dataset.mode === this.contextMode;
+            btn.classList.toggle('active', isActive);
+        });
+    }
+    
+    // ==========================================
+    // SIDEBAR TOGGLE
+    // ==========================================
+    
+    toggleSidebar() {
+        this.sidebarCollapsed = !this.sidebarCollapsed;
+        this.updateSidebarState();
+        localStorage.setItem('sidebarCollapsed', this.sidebarCollapsed);
+        
+        // Re-render tree if on decisions page to adjust to new width
+        if (this.currentPage === 'decisions' && this.activeDecision?.tree) {
+            setTimeout(() => {
+                this.renderTree();
+            }, 260); // Wait for animation to complete
+        }
+    }
+    
+    updateSidebarState() {
+        const sidebar = document.querySelector('.sidebar');
+        if (sidebar) {
+            if (this.sidebarCollapsed) {
+                sidebar.classList.add('collapsed');
+            } else {
+                sidebar.classList.remove('collapsed');
+            }
+        }
+    }
+    
     renderCurrentPage() {
         switch(this.currentPage) {
             case 'dashboard':
@@ -1258,7 +1346,24 @@ class DecisionApp {
     // ==========================================
     
     renderDashboard() {
-        // Calculate stats
+        const subtitle = document.getElementById('dashboardSubtitle');
+        
+        if (this.contextMode === 'focused' && this.focusedDecision) {
+            // DECISION-FOCUSED MODE
+            subtitle.textContent = `Analysis for "${this.focusedDecision.title}"`;
+            this.renderDashboardFocused();
+        } else {
+            // GLOBAL MODE
+            subtitle.textContent = 'Overview of your decision intelligence';
+            this.renderDashboardGlobal();
+        }
+        
+        // Render recent activity (filtered by mode)
+        this.renderRecentActivity();
+    }
+    
+    renderDashboardGlobal() {
+        // Calculate global stats
         const total = this.decisions.length;
         const atRisk = this.decisions.filter(d => {
             const lifecycle = this.calculateLifecycleState(d);
@@ -1277,22 +1382,99 @@ class DecisionApp {
             avgHealth = Math.round(totalHealth / total);
         }
         
-        // Update stat cards
+        // Update stat card labels and values
+        document.querySelector('.stat-card:nth-child(1) .stat-label').textContent = 'Total Decisions';
+        document.querySelector('.stat-card:nth-child(2) .stat-label').textContent = 'At Risk';
+        document.querySelector('.stat-card:nth-child(3) .stat-label').textContent = 'Stale';
+        document.querySelector('.stat-card:nth-child(4) .stat-label').textContent = 'Avg Health';
+        
         document.getElementById('statTotalDecisions').textContent = total;
         document.getElementById('statAtRisk').textContent = atRisk;
         document.getElementById('statStale').textContent = stale;
         document.getElementById('statAvgHealth').textContent = avgHealth;
+    }
+    
+    renderDashboardFocused() {
+        const decision = this.focusedDecision;
+        const health = this.healthEngine.calculate(decision);
+        const assumptions = decision.tree?.getNodesByType?.('assumption') || [];
         
-        // Render recent activity
-        this.renderRecentActivity();
+        // Health Score
+        document.querySelector('.stat-card:nth-child(1) .stat-label').textContent = 'Health Score';
+        document.getElementById('statTotalDecisions').textContent = health.score;
+        
+        // Assumptions Breakdown
+        const validAssumptions = assumptions.filter(a => a.assumptionStatus === 'valid').length;
+        const unsureAssumptions = assumptions.filter(a => a.assumptionStatus === 'unsure').length;
+        const brokenAssumptions = assumptions.filter(a => a.assumptionStatus === 'broken').length;
+        
+        document.querySelector('.stat-card:nth-child(2) .stat-label').textContent = 'Valid Assumptions';
+        document.getElementById('statAtRisk').textContent = validAssumptions;
+        
+        // Confidence Level
+        const initialConfidence = decision.tree?.root?.confidence || 0;
+        const currentConfidence = this.calculateCurrentConfidence(decision);
+        
+        document.querySelector('.stat-card:nth-child(3) .stat-label').textContent = 'Confidence';
+        document.getElementById('statStale').textContent = `${currentConfidence}%`;
+        
+        // Days Since Review
+        const daysSinceReview = this.getDaysSinceReview(decision);
+        
+        document.querySelector('.stat-card:nth-child(4) .stat-label').textContent = 'Days Since Review';
+        document.getElementById('statAvgHealth').textContent = daysSinceReview;
+    }
+    
+    calculateCurrentConfidence(decision) {
+        if (!decision.tree?.root) return 0;
+        
+        const allNodes = [];
+        const traverse = (node) => {
+            if (!node) return;
+            allNodes.push(node);
+            if (node.children) {
+                node.children.forEach(child => traverse(child));
+            }
+        };
+        traverse(decision.tree.root);
+        
+        if (allNodes.length === 0) return 0;
+        
+        const totalConfidence = allNodes.reduce((sum, node) => {
+            return sum + (node.confidence || 0);
+        }, 0);
+        
+        return Math.round(totalConfidence / allNodes.length);
+    }
+    
+    getDaysSinceReview(decision) {
+        if (!decision.lastReviewedAt) {
+            return this.getDaysSinceCreation(decision);
+        }
+        
+        const now = new Date();
+        const lastReview = new Date(decision.lastReviewedAt);
+        const diffTime = Math.abs(now - lastReview);
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    }
+    
+    getDaysSinceCreation(decision) {
+        const now = new Date();
+        const created = new Date(decision.createdAt);
+        const diffTime = Math.abs(now - created);
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     }
     
     renderRecentActivity() {
         const activityList = document.getElementById('recentActivityList');
         
-        // Collect all timeline events from all decisions
+        // Collect timeline events (filtered by mode)
         const allEvents = [];
-        this.decisions.forEach(decision => {
+        const decisionsToShow = this.contextMode === 'focused' && this.focusedDecision 
+            ? [this.focusedDecision] 
+            : this.decisions;
+        
+        decisionsToShow.forEach(decision => {
             if (decision.timeline && decision.timeline.length > 0) {
                 decision.timeline.forEach(event => {
                     allEvents.push({
@@ -1340,6 +1522,19 @@ class DecisionApp {
     // ==========================================
     
     renderInsightsPage() {
+        const title = document.getElementById('insightsTitle');
+        const subtitle = document.getElementById('insightsSubtitle');
+        
+        if (this.contextMode === 'focused' && this.focusedDecision) {
+            // DECISION-FOCUSED MODE
+            title.textContent = `Insights for "${this.focusedDecision.title}"`;
+            subtitle.textContent = 'Decision-specific analytics and recommendations';
+        } else {
+            // GLOBAL MODE
+            title.textContent = 'Insights';
+            subtitle.textContent = 'Auto-generated analytics across all decisions';
+        }
+        
         // Health Distribution
         this.renderHealthDistribution();
         
@@ -1356,21 +1551,26 @@ class DecisionApp {
     renderHealthDistribution() {
         const container = document.getElementById('healthDistribution');
         
-        if (this.decisions.length === 0) {
+        // Get decisions to analyze based on mode
+        const decisionsToAnalyze = this.contextMode === 'focused' && this.focusedDecision
+            ? [this.focusedDecision]
+            : this.decisions;
+        
+        if (decisionsToAnalyze.length === 0) {
             container.innerHTML = '<div class="empty-state-small">No decisions yet</div>';
             return;
         }
         
         let healthy = 0, warning = 0, danger = 0;
         
-        this.decisions.forEach(d => {
+        decisionsToAnalyze.forEach(d => {
             const health = this.healthEngine.calculate(d);
             if (health.score >= 80) healthy++;
             else if (health.score >= 50) warning++;
             else danger++;
         });
         
-        const total = this.decisions.length;
+        const total = decisionsToAnalyze.length;
         const healthyPct = (healthy / total * 100).toFixed(0);
         const warningPct = (warning / total * 100).toFixed(0);
         const dangerPct = (danger / total * 100).toFixed(0);
@@ -1401,19 +1601,26 @@ class DecisionApp {
     renderRiskTrends() {
         const container = document.getElementById('riskTrends');
         
-        const atRiskCount = this.decisions.filter(d => {
+        // Get decisions to analyze based on mode
+        const decisionsToAnalyze = this.contextMode === 'focused' && this.focusedDecision
+            ? [this.focusedDecision]
+            : this.decisions;
+        
+        const atRiskCount = decisionsToAnalyze.filter(d => {
             const lifecycle = this.calculateLifecycleState(d);
             return lifecycle === 'at-risk' || lifecycle === 'stale';
         }).length;
         
-        const brokenAssumptionsCount = this.decisions.reduce((sum, d) => {
+        const brokenAssumptionsCount = decisionsToAnalyze.reduce((sum, d) => {
             const assumptions = d.tree?.getNodesByType('assumption') || [];
             return sum + assumptions.filter(a => a.assumptionStatus === 'broken').length;
         }, 0);
         
+        const label = this.contextMode === 'focused' ? 'This decision needs' : 'decisions need';
+        
         container.innerHTML = `
             <div class="insight-card-content">
-                <p><strong>${atRiskCount}</strong> decisions need attention</p>
+                <p><strong>${atRiskCount}</strong> ${label} attention</p>
                 <p style="margin-top: 8px;"><strong>${brokenAssumptionsCount}</strong> broken assumptions detected</p>
                 ${atRiskCount > 0 ? '<p style="margin-top: 12px; color: var(--color-warning);">⚠️ Review recommended</p>' : '<p style="margin-top: 12px; color: var(--color-healthy);">✓ All decisions stable</p>'}
             </div>
@@ -1422,27 +1629,63 @@ class DecisionApp {
     
     renderConflictsList() {
         const container = document.getElementById('conflictsList');
-        const conflicts = this.detectConflicts();
+        
+        let conflicts = [];
+        
+        if (this.contextMode === 'focused' && this.focusedDecision) {
+            // FOCUSED MODE: Show internal vendor conflicts
+            const internalConflicts = this.healthEngine.detectInternalConflicts(this.focusedDecision);
+            conflicts = internalConflicts.map(c => ({
+                type: 'internal',
+                message: c.message,
+                vendor1: c.vendor1,
+                vendor2: c.vendor2
+            }));
+        } else {
+            // GLOBAL MODE: Show cross-decision conflicts
+            const crossConflicts = this.detectConflicts();
+            conflicts = crossConflicts.map(c => ({
+                type: 'cross',
+                d1: c.d1,
+                d2: c.d2
+            }));
+        }
         
         if (conflicts.length === 0) {
             container.innerHTML = '<div class="insight-card-content">✓ No strategic conflicts detected</div>';
             return;
         }
         
-        container.innerHTML = conflicts.map(c => `
-            <div class="conflict-item">
-                ⚡ "${this.escapeHtml(c.d1)}" vs "${this.escapeHtml(c.d2)}"<br>
-                <span style="font-size: 11px; color: var(--color-text-muted);">Conflicting priorities may impact alignment</span>
-            </div>
-        `).join('');
+        container.innerHTML = conflicts.map(c => {
+            if (c.type === 'internal') {
+                return `
+                    <div class="conflict-item">
+                        ⚡ ${this.escapeHtml(c.message)}<br>
+                        <span style="font-size: 11px; color: var(--color-text-muted);">Vendor comparison</span>
+                    </div>
+                `;
+            } else {
+                return `
+                    <div class="conflict-item">
+                        ⚡ "${this.escapeHtml(c.d1)}" vs "${this.escapeHtml(c.d2)}"<br>
+                        <span style="font-size: 11px; color: var(--color-text-muted);">Conflicting priorities may impact alignment</span>
+                    </div>
+                `;
+            }
+        }).join('');
     }
     
     renderAssumptionOverview() {
         const container = document.getElementById('assumptionOverview');
         
+        // Get decisions to analyze based on mode
+        const decisionsToAnalyze = this.contextMode === 'focused' && this.focusedDecision
+            ? [this.focusedDecision]
+            : this.decisions;
+        
         let valid = 0, unsure = 0, broken = 0;
         
-        this.decisions.forEach(d => {
+        decisionsToAnalyze.forEach(d => {
             const assumptions = d.tree?.getNodesByType('assumption') || [];
             valid += assumptions.filter(a => a.assumptionStatus === 'valid').length;
             unsure += assumptions.filter(a => a.assumptionStatus === 'unsure').length;

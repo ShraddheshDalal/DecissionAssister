@@ -103,10 +103,10 @@ class DecisionTree {
         
         if (!this.root) return;
         
-        const boxW = 180;
-        const boxH = 45;
-        const vGap = 42; // Increased from 35 (+20%) for better readability
-        const hGap = 30;
+        const boxW = 150; // Reduced from 180 for less congestion
+        const boxH = 40;  // Reduced from 45 for less congestion
+        const vGap = 70; // Increased from 42 for better spacing and readability
+        const hGap = 50; // Increased from 30 for better horizontal spacing
         
         // Base colors
         const colors = {
