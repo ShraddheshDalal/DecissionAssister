@@ -14,6 +14,7 @@ class DecisionApp {
         this.decisions = [];
         this.activeDecision = null;
         this.activeSegment = 'all';
+        this.currentPage = 'dashboard'; // Track current page
         
         // DOM Elements
         this.elements = {
@@ -56,6 +57,9 @@ class DecisionApp {
         
         // Check for conflicts on load
         this.checkConflicts();
+        
+        // Render current page (dashboard by default)
+        this.renderCurrentPage();
     }
 
     bindEvents() {
@@ -150,6 +154,15 @@ class DecisionApp {
             if (this.activeDecision?.tree) {
                 this.renderTree();
             }
+        });
+        
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const page = item.dataset.page;
+                this.navigateToPage(page);
+            });
         });
     }
 
@@ -1195,6 +1208,313 @@ class DecisionApp {
         if (diffDays < 7) return `${diffDays} days ago`;
         
         return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+    
+    // ==========================================
+    // PAGE NAVIGATION & ROUTING
+    // ==========================================
+    
+    navigateToPage(pageName) {
+        this.currentPage = pageName;
+        
+        // Update active nav item
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.page === pageName);
+        });
+        
+        // Update active page
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        
+        const targetPage = document.getElementById(`${pageName}Page`);
+        if (targetPage) {
+            targetPage.classList.add('active');
+        }
+        
+        // Render page content
+        this.renderCurrentPage();
+    }
+    
+    renderCurrentPage() {
+        switch(this.currentPage) {
+            case 'dashboard':
+                this.renderDashboard();
+                break;
+            case 'decisions':
+                // Already rendered through existing methods
+                break;
+            case 'insights':
+                this.renderInsightsPage();
+                break;
+            case 'timeline':
+                this.renderTimelinePage();
+                break;
+        }
+    }
+    
+    // ==========================================
+    // DASHBOARD PAGE RENDERING
+    // ==========================================
+    
+    renderDashboard() {
+        // Calculate stats
+        const total = this.decisions.length;
+        const atRisk = this.decisions.filter(d => {
+            const lifecycle = this.calculateLifecycleState(d);
+            return lifecycle === 'at-risk';
+        }).length;
+        const stale = this.decisions.filter(d => {
+            const lifecycle = this.calculateLifecycleState(d);
+            return lifecycle === 'stale';
+        }).length;
+        
+        let avgHealth = '--';
+        if (total > 0) {
+            const totalHealth = this.decisions.reduce((sum, d) => {
+                return sum + this.healthEngine.calculate(d).score;
+            }, 0);
+            avgHealth = Math.round(totalHealth / total);
+        }
+        
+        // Update stat cards
+        document.getElementById('statTotalDecisions').textContent = total;
+        document.getElementById('statAtRisk').textContent = atRisk;
+        document.getElementById('statStale').textContent = stale;
+        document.getElementById('statAvgHealth').textContent = avgHealth;
+        
+        // Render recent activity
+        this.renderRecentActivity();
+    }
+    
+    renderRecentActivity() {
+        const activityList = document.getElementById('recentActivityList');
+        
+        // Collect all timeline events from all decisions
+        const allEvents = [];
+        this.decisions.forEach(decision => {
+            if (decision.timeline && decision.timeline.length > 0) {
+                decision.timeline.forEach(event => {
+                    allEvents.push({
+                        ...event,
+                        decisionTitle: decision.title,
+                        decisionId: decision.id
+                    });
+                });
+            }
+        });
+        
+        // Sort by time (most recent first)
+        allEvents.sort((a, b) => new Date(b.time) - new Date(a.time));
+        
+        // Take top 10
+        const recentEvents = allEvents.slice(0, 10);
+        
+        if (recentEvents.length === 0) {
+            activityList.innerHTML = '<div class="empty-state-small">No recent activity</div>';
+            return;
+        }
+        
+        const icons = {
+            created: '🆕',
+            reviewed: '✓',
+            assumption_change: '🔄',
+            confidence_change: '📊',
+            node_added: '➕'
+        };
+        
+        activityList.innerHTML = recentEvents.map(event => `
+            <div class="activity-item">
+                <div class="activity-icon">${icons[event.type] || '•'}</div>
+                <div class="activity-content">
+                    <div class="activity-decision">${this.escapeHtml(event.decisionTitle)}</div>
+                    <div class="activity-message">${this.escapeHtml(event.message)}</div>
+                </div>
+                <div class="activity-time">${this.formatRelativeDate(new Date(event.time))}</div>
+            </div>
+        `).join('');
+    }
+    
+    // ==========================================
+    // INSIGHTS PAGE RENDERING
+    // ==========================================
+    
+    renderInsightsPage() {
+        // Health Distribution
+        this.renderHealthDistribution();
+        
+        // Risk Trends
+        this.renderRiskTrends();
+        
+        // Conflicts
+        this.renderConflictsList();
+        
+        // Assumption Overview
+        this.renderAssumptionOverview();
+    }
+    
+    renderHealthDistribution() {
+        const container = document.getElementById('healthDistribution');
+        
+        if (this.decisions.length === 0) {
+            container.innerHTML = '<div class="empty-state-small">No decisions yet</div>';
+            return;
+        }
+        
+        let healthy = 0, warning = 0, danger = 0;
+        
+        this.decisions.forEach(d => {
+            const health = this.healthEngine.calculate(d);
+            if (health.score >= 80) healthy++;
+            else if (health.score >= 50) warning++;
+            else danger++;
+        });
+        
+        const total = this.decisions.length;
+        const healthyPct = (healthy / total * 100).toFixed(0);
+        const warningPct = (warning / total * 100).toFixed(0);
+        const dangerPct = (danger / total * 100).toFixed(0);
+        
+        container.innerHTML = `
+            <div class="distribution-bar">
+                ${healthy > 0 ? `<div class="distribution-segment healthy" style="width: ${healthyPct}%"></div>` : ''}
+                ${warning > 0 ? `<div class="distribution-segment warning" style="width: ${warningPct}%"></div>` : ''}
+                ${danger > 0 ? `<div class="distribution-segment danger" style="width: ${dangerPct}%"></div>` : ''}
+            </div>
+            <div class="distribution-legend">
+                <div class="legend-item-insights">
+                    <span class="legend-dot-insights" style="background: var(--color-healthy)"></span>
+                    <span>Healthy: ${healthy} (${healthyPct}%)</span>
+                </div>
+                <div class="legend-item-insights">
+                    <span class="legend-dot-insights" style="background: var(--color-warning)"></span>
+                    <span>Warning: ${warning} (${warningPct}%)</span>
+                </div>
+                <div class="legend-item-insights">
+                    <span class="legend-dot-insights" style="background: var(--color-danger)"></span>
+                    <span>Critical: ${danger} (${dangerPct}%)</span>
+                </div>
+            </div>
+        `;
+    }
+    
+    renderRiskTrends() {
+        const container = document.getElementById('riskTrends');
+        
+        const atRiskCount = this.decisions.filter(d => {
+            const lifecycle = this.calculateLifecycleState(d);
+            return lifecycle === 'at-risk' || lifecycle === 'stale';
+        }).length;
+        
+        const brokenAssumptionsCount = this.decisions.reduce((sum, d) => {
+            const assumptions = d.tree?.getNodesByType('assumption') || [];
+            return sum + assumptions.filter(a => a.assumptionStatus === 'broken').length;
+        }, 0);
+        
+        container.innerHTML = `
+            <div class="insight-card-content">
+                <p><strong>${atRiskCount}</strong> decisions need attention</p>
+                <p style="margin-top: 8px;"><strong>${brokenAssumptionsCount}</strong> broken assumptions detected</p>
+                ${atRiskCount > 0 ? '<p style="margin-top: 12px; color: var(--color-warning);">⚠️ Review recommended</p>' : '<p style="margin-top: 12px; color: var(--color-healthy);">✓ All decisions stable</p>'}
+            </div>
+        `;
+    }
+    
+    renderConflictsList() {
+        const container = document.getElementById('conflictsList');
+        const conflicts = this.detectConflicts();
+        
+        if (conflicts.length === 0) {
+            container.innerHTML = '<div class="insight-card-content">✓ No strategic conflicts detected</div>';
+            return;
+        }
+        
+        container.innerHTML = conflicts.map(c => `
+            <div class="conflict-item">
+                ⚡ "${this.escapeHtml(c.d1)}" vs "${this.escapeHtml(c.d2)}"<br>
+                <span style="font-size: 11px; color: var(--color-text-muted);">Conflicting priorities may impact alignment</span>
+            </div>
+        `).join('');
+    }
+    
+    renderAssumptionOverview() {
+        const container = document.getElementById('assumptionOverview');
+        
+        let valid = 0, unsure = 0, broken = 0;
+        
+        this.decisions.forEach(d => {
+            const assumptions = d.tree?.getNodesByType('assumption') || [];
+            valid += assumptions.filter(a => a.assumptionStatus === 'valid').length;
+            unsure += assumptions.filter(a => a.assumptionStatus === 'unsure').length;
+            broken += assumptions.filter(a => a.assumptionStatus === 'broken').length;
+        });
+        
+        const total = valid + unsure + broken;
+        
+        if (total === 0) {
+            container.innerHTML = '<div class="insight-card-content">No assumptions captured yet</div>';
+            return;
+        }
+        
+        container.innerHTML = `
+            <div class="insight-card-content">
+                <p style="color: var(--color-healthy);">✓ ${valid} valid</p>
+                <p style="color: var(--color-warning); margin-top: 4px;">? ${unsure} unsure</p>
+                <p style="color: var(--color-danger); margin-top: 4px;">✗ ${broken} broken</p>
+            </div>
+        `;
+    }
+    
+    // ==========================================
+    // TIMELINE PAGE RENDERING
+    // ==========================================
+    
+    renderTimelinePage() {
+        const container = document.getElementById('globalTimeline');
+        
+        // Collect all timeline events from all decisions
+        const allEvents = [];
+        this.decisions.forEach(decision => {
+            if (decision.timeline && decision.timeline.length > 0) {
+                decision.timeline.forEach(event => {
+                    allEvents.push({
+                        ...event,
+                        decisionTitle: decision.title,
+                        decisionId: decision.id
+                    });
+                });
+            }
+        });
+        
+        // Sort by time (most recent first)
+        allEvents.sort((a, b) => new Date(b.time) - new Date(a.time));
+        
+        if (allEvents.length === 0) {
+            container.innerHTML = '<div class="empty-state-small">No activity yet</div>';
+            return;
+        }
+        
+        const icons = {
+            created: '🆕',
+            reviewed: '✓',
+            assumption_change: '🔄',
+            confidence_change: '📊',
+            node_added: '➕'
+        };
+        
+        container.innerHTML = allEvents.map(event => `
+            <div class="timeline-item">
+                <div class="timeline-item-icon">${icons[event.type] || '•'}</div>
+                <div class="timeline-item-content">
+                    <div class="timeline-item-header">
+                        <span class="timeline-item-decision">${this.escapeHtml(event.decisionTitle)}</span>
+                        <span class="timeline-item-type">${event.type.replace('_', ' ')}</span>
+                    </div>
+                    <div class="timeline-item-message">${this.escapeHtml(event.message)}</div>
+                </div>
+                <div class="timeline-item-time">${this.formatRelativeDate(new Date(event.time))}</div>
+            </div>
+        `).join('');
     }
 }
 

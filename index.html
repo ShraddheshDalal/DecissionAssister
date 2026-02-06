@@ -12,199 +12,343 @@
 </head>
 <body>
     <div class="app-container">
-        <!-- Left Panel: Decision List -->
-        <aside class="panel panel-left">
-            <div class="panel-header">
-                <h2>Decisions</h2>
-                <button class="btn-new-decision" id="newDecisionBtn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    New
-                </button>
-            </div>
-            <div class="segment-tabs">
-                <button class="segment-tab active" data-segment="all">All</button>
-                <button class="segment-tab" data-segment="vendor">Vendor</button>
-                <button class="segment-tab" data-segment="strategy">Strategy</button>
-            </div>
-            <div class="decision-list" id="decisionList">
-                <!-- Decision cards will be rendered here -->
-            </div>
-            <div class="panel-footer">
-                <div class="health-summary" id="healthSummary">
-                    <span class="health-dot healthy"></span>
-                    <span>0 decisions tracked</span>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Center Panel: Decision Tree Visualization -->
-        <main class="panel panel-center">
-            <div class="tree-header">
-                <div class="tree-title">
-                    <h1 id="currentDecisionTitle">Start a New Decision <span id="conflictIndicator" style="display: none; cursor: help;" title="Strategic conflict detected with another decision.">⚠️</span></h1>
-                    <div class="decision-meta" id="decisionMeta">
-                        <span class="meta-created" id="metaCreated"></span>
-                        <span class="meta-reviewed" id="metaReviewed"></span>
-                    </div>
-                    <div class="health-container">
-                        <div class="health-meta-group">
-                            <div class="lifecycle-badge" id="lifecycleBadge" title="Decision Lifecycle State">
-                                <span class="lifecycle-state">Fresh</span>
-                            </div>
-                            <div id="healthSummaryText" class="health-summary-text"></div>
-                        </div>
-                        <div class="health-badge" id="healthBadge">
-                            <span class="health-score">--</span>
-                            <span class="health-label">Health</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="tree-actions">
-                    <button class="btn-icon" id="zoomIn" title="Zoom In">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            <line x1="11" y1="8" x2="11" y2="14"></line>
-                            <line x1="8" y1="11" x2="14" y2="11"></line>
-                        </svg>
-                    </button>
-                    <button class="btn-icon" id="zoomOut" title="Zoom Out">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            <line x1="8" y1="11" x2="14" y2="11"></line>
-                        </svg>
-                    </button>
-                    <button class="btn-icon" id="centerTree" title="Center View">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"></circle>
-                            <path d="M12 2v4m0 12v4m10-10h-4M6 12H2"></path>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-            <div class="tree-canvas" id="treeCanvas">
-                <svg id="treeSvg" width="100%" height="100%">
-                    <defs>
-                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                            <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-text-muted)"/>
-                        </marker>
-                        <filter id="glow">
-                            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-                            <feMerge>
-                                <feMergeNode in="coloredBlur"/>
-                                <feMergeNode in="SourceGraphic"/>
-                            </feMerge>
-                        </filter>
-                    </defs>
-                    <g id="treeGroup" transform="translate(0,0) scale(1)">
-                        <!-- Tree nodes and edges will be rendered here -->
-                    </g>
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-brand">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                    <path d="M12 2a7 7 0 0 1 7 7h-7V2z"></path>
                 </svg>
-                <div class="empty-state" id="emptyState">
-                    <div class="empty-icon">
-                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                            <path d="M2 17l10 5 10-5"></path>
-                            <path d="M2 12l10 5 10-5"></path>
-                        </svg>
-                    </div>
-                    <h3>No Decision Selected</h3>
-                    <p>Start a new decision or select one from the list to see the reasoning tree.</p>
-                </div>
-            </div>
-            <div class="tree-legend">
-                <div class="legend-item"><span class="legend-dot goal"></span>Goal</div>
-                <div class="legend-item"><span class="legend-dot option"></span>Option</div>
-                <div class="legend-item"><span class="legend-dot priority"></span>Priority</div>
-                <div class="legend-item"><span class="legend-dot assumption"></span>Assumption</div>
-                <div class="legend-item"><span class="legend-dot confidence"></span>Confidence</div>
-                <div class="legend-item"><span class="legend-dot risk"></span>Risk</div>
-            </div>
-        </main>
-
-        <!-- Right Panel: AI Copilot -->
-        <aside class="panel panel-right">
-            <div class="panel-header">
-                <div class="copilot-identity">
-                    <div class="copilot-avatar">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-                            <path d="M12 2a7 7 0 0 1 7 7h-7V2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h2>Decision Copilot</h2>
-                        <span class="copilot-status">Ready to help</span>
-                    </div>
-                </div>
+                <span class="brand-text">Decision Intelligence</span>
             </div>
             
-            <!-- Decision Actions -->
-            <div class="decision-actions" id="decisionActions" style="display: none;">
-                <button class="action-btn" id="markReviewedBtn" title="Mark decision as reviewed">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
+            <div class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
                     </svg>
-                    Mark Reviewed
-                </button>
-                <button class="action-btn" id="updateConfidenceBtn" title="Update confidence level">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 20V10M6 20V14M18 20V4"></path>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-page="decisions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
                     </svg>
-                    Update Confidence
-                </button>
-                <button class="action-btn action-btn-secondary" id="viewInsightsBtn" title="View Decision Insights">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <span>Decisions</span>
+                </a>
+                <a href="#" class="nav-item" data-page="insights">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    <span>Insights</span>
+                </a>
+                <a href="#" class="nav-item" data-page="timeline">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="16" x2="12" y2="12"></line>
-                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
-                    View Insights
-                </button>
+                    <span>Timeline</span>
+                </a>
             </div>
-            
-            <!-- Timeline Section (collapsible) -->
-            <div class="timeline-section" id="timelineSection" style="display: none;">
-                <div class="timeline-header" id="timelineToggle">
-                    <span>📅 Decision Timeline</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
+        </nav>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page active">
+                <div class="page-header">
+                    <h1>Dashboard</h1>
+                    <p class="page-subtitle">Overview of your decision intelligence</p>
                 </div>
-                <div class="timeline-events" id="timelineEvents">
-                    <!-- Timeline events rendered here -->
+                
+                <div class="overview-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total Decisions</div>
+                            <div class="stat-value" id="statTotalDecisions">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card at-risk">
+                        <div class="stat-icon">⚠️</div>
+                        <div class="stat-content">
+                            <div class="stat-label">At Risk</div>
+                            <div class="stat-value" id="statAtRisk">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card stale">
+                        <div class="stat-icon">🕐</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Stale Decisions</div>
+                            <div class="stat-value" id="statStale">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card healthy">
+                        <div class="stat-icon">💚</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Avg Health Score</div>
+                            <div class="stat-value" id="statAvgHealth">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h2>Recent Activity</h2>
+                    <div class="activity-list" id="recentActivityList">
+                        <div class="empty-state-small">No recent activity</div>
+                    </div>
                 </div>
             </div>
-            
-            <div class="chat-container" id="chatContainer">
-                <div class="chat-messages" id="chatMessages">
-                    <!-- Chat messages will be rendered here -->
+
+            <!-- Decisions Page -->
+            <div id="decisionsPage" class="page">
+                <div class="decisions-workspace">
+                    <!-- Left Panel: Decision List -->
+                    <aside class="panel panel-left">
+                        <div class="panel-header">
+                            <h2>Decisions</h2>
+                            <button class="btn-new-decision" id="newDecisionBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                New
+                            </button>
+                        </div>
+                        <div class="segment-tabs">
+                            <button class="segment-tab active" data-segment="all">All</button>
+                            <button class="segment-tab" data-segment="vendor">Vendor</button>
+                            <button class="segment-tab" data-segment="strategy">Strategy</button>
+                        </div>
+                        <div class="decision-list" id="decisionList">
+                            <!-- Decision cards will be rendered here -->
+                        </div>
+                        <div class="panel-footer">
+                            <div class="health-summary" id="healthSummary">
+                                <span class="health-dot healthy"></span>
+                                <span>0 decisions tracked</span>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- Center Panel: Decision Tree Visualization -->
+                    <main class="panel panel-center">
+                        <div class="tree-header">
+                            <div class="tree-title">
+                                <h1 id="currentDecisionTitle">Start a New Decision <span id="conflictIndicator" style="display: none; cursor: help;" title="Strategic conflict detected with another decision.">⚠️</span></h1>
+                                <div class="decision-meta" id="decisionMeta">
+                                    <span class="meta-created" id="metaCreated"></span>
+                                    <span class="meta-reviewed" id="metaReviewed"></span>
+                                </div>
+                                <div class="health-container">
+                                    <div class="health-meta-group">
+                                        <div class="lifecycle-badge" id="lifecycleBadge" title="Decision Lifecycle State">
+                                            <span class="lifecycle-state">Fresh</span>
+                                        </div>
+                                        <div id="healthSummaryText" class="health-summary-text"></div>
+                                    </div>
+                                    <div class="health-badge" id="healthBadge">
+                                        <span class="health-score">--</span>
+                                        <span class="health-label">Health</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tree-actions">
+                                <button class="btn-icon" id="zoomIn" title="Zoom In">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        <line x1="11" y1="8" x2="11" y2="14"></line>
+                                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                                    </svg>
+                                </button>
+                                <button class="btn-icon" id="zoomOut" title="Zoom Out">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                                    </svg>
+                                </button>
+                                <button class="btn-icon" id="centerTree" title="Center View">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                        <path d="M12 2v4m0 12v4m10-10h-4M6 12H2"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tree-canvas" id="treeCanvas">
+                            <svg id="treeSvg" width="100%" height="100%">
+                                <defs>
+                                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                        <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-text-muted)"/>
+                                    </marker>
+                                    <filter id="glow">
+                                        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                        <feMerge>
+                                            <feMergeNode in="coloredBlur"/>
+                                            <feMergeNode in="SourceGraphic"/>
+                                        </feMerge>
+                                    </filter>
+                                </defs>
+                                <g id="treeGroup" transform="translate(0,0) scale(1)">
+                                    <!-- Tree nodes and edges will be rendered here -->
+                                </g>
+                            </svg>
+                            <div class="empty-state" id="emptyState">
+                                <div class="empty-icon">
+                                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                        <path d="M2 17l10 5 10-5"></path>
+                                        <path d="M2 12l10 5 10-5"></path>
+                                    </svg>
+                                </div>
+                                <h3>No Decision Selected</h3>
+                                <p>Start a new decision or select one from the list to see the reasoning tree.</p>
+                            </div>
+                        </div>
+                        <div class="tree-legend">
+                            <div class="legend-item"><span class="legend-dot goal"></span>Goal</div>
+                            <div class="legend-item"><span class="legend-dot option"></span>Option</div>
+                            <div class="legend-item"><span class="legend-dot priority"></span>Priority</div>
+                            <div class="legend-item"><span class="legend-dot assumption"></span>Assumption</div>
+                            <div class="legend-item"><span class="legend-dot confidence"></span>Confidence</div>
+                            <div class="legend-item"><span class="legend-dot risk"></span>Risk</div>
+                        </div>
+                    </main>
+
+                    <!-- Right Panel: AI Copilot -->
+                    <aside class="panel panel-right">
+                        <div class="panel-header">
+                            <div class="copilot-identity">
+                                <div class="copilot-avatar">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                                        <path d="M12 2a7 7 0 0 1 7 7h-7V2z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2>Decision Copilot</h2>
+                                    <span class="copilot-status">Ready to help</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Decision Actions -->
+                        <div class="decision-actions" id="decisionActions" style="display: none;">
+                            <button class="action-btn" id="markReviewedBtn" title="Mark decision as reviewed">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                Mark Reviewed
+                            </button>
+                            <button class="action-btn" id="updateConfidenceBtn" title="Update confidence level">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 20V10M6 20V14M18 20V4"></path>
+                                </svg>
+                                Update Confidence
+                            </button>
+                            <button class="action-btn action-btn-secondary" id="viewInsightsBtn" title="View Decision Insights">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                                View Insights
+                            </button>
+                        </div>
+                        
+                        <!-- Timeline Section (collapsible) -->
+                        <div class="timeline-section" id="timelineSection" style="display: none;">
+                            <div class="timeline-header" id="timelineToggle">
+                                <span>📅 Decision Timeline</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </div>
+                            <div class="timeline-events" id="timelineEvents">
+                                <!-- Timeline events rendered here -->
+                            </div>
+                        </div>
+                        
+                        <div class="chat-container" id="chatContainer">
+                            <div class="chat-messages" id="chatMessages">
+                                <!-- Chat messages will be rendered here -->
+                            </div>
+                        </div>
+                        <div class="chat-input-container">
+                            <div class="quick-replies" id="quickReplies">
+                                <!-- Quick reply buttons will appear here -->
+                            </div>
+                            <div class="chat-input-wrapper">
+                                <textarea 
+                                    id="chatInput" 
+                                    placeholder="Type your answer..." 
+                                    rows="1"
+                                    aria-label="Chat input"
+                                ></textarea>
+                                <button class="btn-send" id="sendBtn" disabled>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </div>
-            <div class="chat-input-container">
-                <div class="quick-replies" id="quickReplies">
-                    <!-- Quick reply buttons will appear here -->
+
+            <!-- Insights Page -->
+            <div id="insightsPage" class="page">
+                <div class="page-header">
+                    <h1>Insights</h1>
+                    <p class="page-subtitle">Auto-generated analytics across all decisions</p>
                 </div>
-                <div class="chat-input-wrapper">
-                    <textarea 
-                        id="chatInput" 
-                        placeholder="Type your answer..." 
-                        rows="1"
-                        aria-label="Chat input"
-                    ></textarea>
-                    <button class="btn-send" id="sendBtn" disabled>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="22" y1="2" x2="11" y2="13"></line>
-                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                        </svg>
-                    </button>
+
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <h3>📊 Decision Health Distribution</h3>
+                        <div id="healthDistribution"></div>
+                    </div>
+                    
+                    <div class="insight-card">
+                        <h3>⚠️ Risk Trends</h3>
+                        <div id="riskTrends"></div>
+                    </div>
+                    
+                    <div class="insight-card">
+                        <h3>⚡ Strategic Conflicts</h3>
+                        <div id="conflictsList"></div>
+                    </div>
+                    
+                    <div class="insight-card">
+                        <h3>🔍 Assumption Status Overview</h3>
+                        <div id="assumptionOverview"></div>
+                    </div>
                 </div>
             </div>
-        </aside>
+
+            <!-- Timeline Page -->
+            <div id="timelinePage" class="page">
+                <div class="page-header">
+                    <h1>Timeline</h1>
+                    <p class="page-subtitle">Global activity log of all decisions</p>
+                </div>
+
+                <div class="timeline-page-content">
+                    <div id="globalTimeline" class="global-timeline">
+                        <div class="empty-state-small">No activity yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Insight Notification Toast -->

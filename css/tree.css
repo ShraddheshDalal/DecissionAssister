@@ -5,17 +5,17 @@
 /* Tree Node Base */
 .tree-node {
     cursor: pointer;
-    transition: all var(--transition-fast);
+    transition: all var(--transition-base);
 }
 
 .tree-node:hover .node-circle {
-    filter: brightness(1.2);
-    transform: scale(1.1);
+    filter: brightness(1.15);
+    transform: scale(1.08);
 }
 
 .node-circle {
-    transition: all var(--transition-fast);
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    transition: all var(--transition-base);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
 }
 
 .node-circle.goal {
@@ -59,7 +59,7 @@
 .node-label {
     fill: var(--color-text-primary);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     text-anchor: middle;
     pointer-events: none;
     user-select: none;
@@ -70,6 +70,7 @@
     font-size: 10px;
     text-anchor: middle;
     pointer-events: none;
+    font-weight: var(--font-weight-normal);
 }
 
 /* Node Type Badge */
@@ -88,13 +89,13 @@
     stroke: var(--color-text-muted);
     stroke-width: 2;
     stroke-linecap: round;
-    opacity: 0.4;
-    transition: all var(--transition-fast);
+    opacity: 0.25;
+    transition: all var(--transition-base);
 }
 
 .tree-edge.active {
-    opacity: 0.8;
-    stroke-width: 3;
+    opacity: 0.5;
+    stroke-width: 2.5;
 }
 
 .tree-edge.highlighted {
@@ -164,7 +165,7 @@
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
     font-size: var(--font-size-xs);
     color: var(--color-text-primary);
     white-space: nowrap;
@@ -219,17 +220,18 @@
 /* Node Card (Expanded View) */
 .node-card {
     position: absolute;
-    width: 260px;
-    padding: var(--spacing-md);
+    width: 280px;
+    padding: var(--spacing-lg);
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     z-index: 50;
     opacity: 0;
-    transform: translateY(10px);
-    transition: all var(--transition-fast);
+    transform: translateY(8px);
+    transition: all var(--transition-base);
     pointer-events: none;
+    backdrop-filter: blur(8px);
 }
 
 .node-card.visible {
