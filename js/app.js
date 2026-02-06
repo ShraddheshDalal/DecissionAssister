@@ -496,15 +496,14 @@ class DecisionApp {
         const currentConf = d.currentConfidence || 100;
         const confTrend = currentConf < initialConf ? 'down' : (currentConf > initialConf ? 'up' : 'stable');
         
-        // Conflicts
-        const conflicts = this.detectConflicts();
-        const myConflicts = conflicts.filter(c => c.d1 === d.title || c.d2 === d.title);
+        // Conflicts within this decision (between vendors)
+        const internalConflicts = this.healthEngine.detectInternalConflicts(d);
         
         return {
             healthSummary: this.buildHealthSummaryInsight(health, lifecycle, confTrend, currentConf),
             assumptionStatus: this.buildAssumptionInsight(validCount, unsureCount, brokenCount, assumptions.length),
             driftIndicators: this.buildDriftInsight(brokenCount, unsureCount, confTrend, health.score, initialConf, currentConf),
-            conflictAlerts: this.buildConflictInsight(myConflicts),
+            conflictAlerts: this.buildConflictInsight(internalConflicts),
             timeAwareness: this.buildTimeInsight(daysSinceReview, daysSinceCreation),
             silentRisk: this.buildSilentRiskInsight(daysSinceCreation, daysSinceReview, currentConf, health.score)
         };
@@ -569,12 +568,11 @@ class DecisionApp {
     
     buildConflictInsight(conflicts) {
         if (conflicts.length === 0) {
-            return `<div class="insight-content insight-healthy">✓ No strategic conflicts detected</div>`;
+            return `<div class="insight-content insight-healthy">✓ No internal conflicts detected</div>`;
         }
         
         return conflicts.map(c => {
-            const otherDecision = c.d1 === this.activeDecision.title ? c.d2 : c.d1;
-            return `<div class="insight-content insight-warning">⚡ Conflicts with "${this.escapeHtml(otherDecision)}"</div>`;
+            return `<div class="insight-content insight-warning">⚡ ${this.escapeHtml(c.message)}</div>`;
         }).join('');
     }
     

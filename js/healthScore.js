@@ -171,35 +171,86 @@ class HealthScoreEngine {
     }
 
     /**
-     * Check for conflicts between decisions
-     * @param {Array} decisions - List of all decisions
-     * @returns {Array} List of conflicts
+     * Detect conflicts within a single decision (between vendors)
+     * @param {Object} decision - Decision object
+     * @returns {Array} List of internal conflicts
      */
-    detectConflicts(decisions) {
+    detectInternalConflicts(decision) {
         const conflicts = [];
         
-        // Simple conflict detection based on priorities and assumptions
-        for (let i = 0; i < decisions.length; i++) {
-            for (let j = i + 1; j < decisions.length; j++) {
-                const d1 = decisions[i];
-                const d2 = decisions[j];
+        if (!decision.tree) return conflicts;
+        
+        // Get all vendor option nodes (children of the comparison node)
+        const allNodes = decision.tree.getAllNodes();
+        const vendorNodes = allNodes.filter(n => n.type === 'option' && n.parent && n.parent.type === 'option');
+        
+        if (vendorNodes.length < 2) return conflicts;
+        
+        // Build vendor profiles by analyzing their child nodes
+        const vendorProfiles = vendorNodes.map(vendor => {
+            const profile = {
+                name: vendor.label,
+                nodeId: vendor.id,
+                cost: null,
+                quality: null,
+                speed: null,
+                risk: null
+            };
+            
+            // Analyze child nodes to extract vendor characteristics
+            vendor.children.forEach(child => {
+                const label = child.label.toLowerCase();
                 
-                // Check for conflicting priorities
-                const p1 = d1.tree?.getNodesByType('priority') || [];
-                const p2 = d2.tree?.getNodesByType('priority') || [];
+                if (label.includes('cost')) {
+                    profile.cost = child.value;
+                } else if (label.includes('quality')) {
+                    profile.quality = child.value;
+                } else if (label.includes('speed')) {
+                    profile.speed = child.value;
+                } else if (label.includes('risk')) {
+                    profile.risk = child.value;
+                }
+            });
+            
+            return profile;
+        });
+        
+        // Compare vendors pairwise to find conflicts
+        for (let i = 0; i < vendorProfiles.length; i++) {
+            for (let j = i + 1; j < vendorProfiles.length; j++) {
+                const v1 = vendorProfiles[i];
+                const v2 = vendorProfiles[j];
                 
-                const p1Values = p1.map(p => p.value?.toLowerCase());
-                const p2Values = p2.map(p => p.value?.toLowerCase());
+                // Cost vs Quality conflict
+                if (v1.cost && v2.cost && v1.quality && v2.quality) {
+                    const v1CostLow = v1.cost.toLowerCase().includes('under') || v1.cost.toLowerCase().includes('10k-50k');
+                    const v2CostHigh = v2.cost.toLowerCase().includes('50k-100k') || v2.cost.toLowerCase().includes('over');
+                    const v1QualityLow = parseInt(v1.quality) <= 5;
+                    const v2QualityHigh = parseInt(v2.quality) >= 8;
+                    
+                    if (v1CostLow && v2CostHigh && v1QualityLow && v2QualityHigh) {
+                        conflicts.push({
+                            vendor1: v1.name,
+                            vendor2: v2.name,
+                            type: 'cost-vs-quality',
+                            message: `${v1.name} prioritizes cost (${v1.cost}) but ${v2.name} prioritizes quality (${v2.quality}/10)`
+                        });
+                    }
+                }
                 
-                // If one prioritizes cost and another prioritizes quality, potential conflict
-                if ((p1Values.includes('cost') && p2Values.includes('quality')) ||
-                    (p1Values.includes('speed') && p2Values.includes('reliability'))) {
-                    conflicts.push({
-                        decision1: d1.id,
-                        decision2: d2.id,
-                        type: 'priority_conflict',
-                        message: `"${d1.title}" and "${d2.title}" have conflicting priorities`
-                    });
+                // Speed conflict
+                if (v1.speed && v2.speed) {
+                    const v1Fast = v1.speed.toLowerCase().includes('week') || v1.speed.toLowerCase().includes('1 month');
+                    const v2Slow = v2.speed.toLowerCase().includes('2-3 months') || v2.speed.toLowerCase().includes('6+');
+                    
+                    if (v1Fast && v2Slow) {
+                        conflicts.push({
+                            vendor1: v1.name,
+                            vendor2: v2.name,
+                            type: 'speed-conflict',
+                            message: `${v1.name} offers fast delivery (${v1.speed}) vs ${v2.name} slower delivery (${v2.speed})`
+                        });
+                    }
                 }
             }
         }
