@@ -1,54 +1,145 @@
-# Decision Intelligence System
+# 🚀 Decivue — Decision Intelligence System
 
-A visual decision copilot for vendor decision-making with real-time decision tree visualization.
+**A decision-intelligence platform that helps teams make, track, and revisit decisions before they silently become bad decisions.**
 
-## Quick Start
+Most tools track tasks.  
+**Decivue tracks the thinking behind decisions.**
 
-### Option 1: Using Node.js (Recommended)
-```bash
-cd f:\alpha
-npx -y serve
-```
-Then open http://localhost:3000 in your browser.
+---
 
-### Option 2: Using Python
-```bash
-cd f:\alpha
-python -m http.server 3000
-```
-Then open http://localhost:3000 in your browser.
+# 🧠 Problem
 
-### Option 3: Direct File
-Simply double-click `index.html` or open it in any browser.
+In real organizations, failures rarely happen because tasks aren’t completed.  
+They happen because:
 
-## How to Use
+- Old decisions go unquestioned  
+- Assumptions quietly become false  
+- Context changes but decisions don’t  
+- Teams forget why a decision was made  
+- No system monitors decision health over time  
 
-1. Click the **"New"** button in the left panel
-2. Answer the AI copilot's 6 questions on the right
-3. Watch the decision tree grow in the center panel
-4. View your decision's health score
+---
 
-## Features
+# 💡 Solution
 
-- **Real-time Decision Tree**: Visual reasoning map grows with each answer
-- **AI Copilot**: 6 targeted questions for vendor decisions
-- **Health Scoring**: Transparent 0-100 score with color indicators
-- **Three-Layer Intelligence**: Capture → Health Tracking → Insights
-- **Local Storage**: Decisions persist across sessions
+Decivue is an AI-assisted decision intelligence system that:
 
-## Project Structure
+- Structures decisions as visual trees  
+- Captures assumptions & confidence  
+- Tracks decision health over time  
+- Detects drift and conflicts  
+- Prompts timely human review  
 
-```
-f:\alpha\
-├── index.html
-├── css/
-│   ├── main.css
-│   ├── tree.css
-│   └── chat.css
-└── js/
-    ├── app.js
-    ├── decisionTree.js
-    ├── aiCopilot.js
-    ├── healthScore.js
-    └── insights.js
-```
+It treats decisions as **evolving entities, not static records.**
+
+---
+
+# ✨ Key Features
+
+## 🌳 Visual Decision Tree
+- Real-time tree generation  
+- Goal → Options → Assumptions → Confidence → Risks  
+- Clear reasoning visualization  
+
+## 🤖 AI Decision Copilot
+- Guided questionnaire  
+- Reflective prompts  
+- Smart review suggestions  
+
+## 📊 Decision Health Scoring
+- Rule-based transparent scoring  
+- Time-decay logic  
+- Assumption impact tracking  
+
+## ⚠️ Drift Detection
+- Broken assumptions  
+- Confidence drops  
+- Review delays  
+- Silent failure risks  
+
+## 🔄 Conflict Detection
+- Identifies cost vs quality clashes  
+- Cross-decision misalignment alerts  
+
+## 🕒 Decision Timeline
+- Tracks all decision events  
+- Shows evolution over time  
+
+## 📈 Insights Dashboard
+- Decision-specific analytics  
+- Risk trends  
+- Assumption status overview  
+
+---
+
+# 🏗️ Architecture Overview
+
+Decision Input  
+→ Decision Structuring  
+→ Health & Drift Analysis  
+→ Conflict Detection  
+→ AI Copilot Insights  
+→ Visualization & Timeline  
+
+---
+
+# 🎯 Design Philosophy
+
+- Awareness over automation  
+- Support human judgment  
+- Transparent logic  
+- Minimal input, maximum insight  
+- Decisions are living entities  
+
+---
+
+# 🛠️ Tech Stack
+
+- Frontend: HTML / CSS / JavaScript  
+- Visualization: Custom decision tree UI  
+- Logic: Rule-based scoring engine  
+- AI: Prompt-based Copilot assistance  
+
+---
+
+# 🚀 Use Cases
+
+- Vendor selection  
+- Strategy planning  
+- Procurement decisions  
+- Team & project decisions  
+- Policy decisions  
+
+---
+
+# 🏆 Hackathon Value
+
+Decivue focuses on a rarely addressed problem:
+
+👉 **Decision decay and misalignment over time**
+
+It helps teams see risks *before consequences appear.*
+
+---
+
+# 👥 Team
+
+**VoyageVault**
+
+---
+
+# 📌 Future Scope
+
+- ML-based prediction models  
+- Organization-wide decision analytics  
+- Integration with work tools  
+- Mobile version  
+
+---
+
+# ⭐ Closing Thought
+
+> Decisions don’t fail loudly.  
+> They fail quietly through drift and forgotten assumptions.  
+> Decivue helps teams catch that early.
+
